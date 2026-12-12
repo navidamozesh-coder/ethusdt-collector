@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ETHUSDT Live</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#25324b;--muted:#9aabc6;--green:#21c58e;--red:#ff667a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf1ff;font-family:Tahoma,Arial,sans-serif}main{max-width:1100px;margin:auto;padding:18px}
+header,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:22px;margin:8px 0}.muted,.note{color:var(--muted);font-size:12px;line-height:1.9}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:bold;direction:ltr;text-align:right;margin-top:8px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}
+button{background:#20375d;color:white;border:1px solid #38537e;padding:10px 13px;border-radius:9px;font:inherit;cursor:pointer}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.book{display:grid;grid-template-columns:1fr 1fr;gap:12px}.levels{direction:ltr;font:12px monospace}.level{display:flex;justify-content:space-between;border-bottom:1px solid #202b42;padding:6px 0;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:right;padding:9px 5px;border-bottom:1px solid #202b42}th{color:var(--muted)}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.value{font-size:19px}}
+</style></head><body><main>
+<header><div><h1>ETHUSDT · داده زنده نوبیتکس</h1><div class="muted">اتصال مستقیم WebSocket عمومی · بدون API Key</div></div><div class="pill" id="status">در حال اتصال...</div></header>
+<div class="grid">
+<div class="card"><div class="label">آخرین قیمت معامله</div><div class="value" id="price">—</div><div class="muted" id="priceTime">—</div></div>
+<div class="card"><div class="label">بهترین خرید (Bid)</div><div class="value green" id="bid">—</div></div>
+<div class="card"><div class="label">بهترین فروش (Ask)</div><div class="value red" id="ask">—</div></div>
+<div class="card"><div class="label">تغییر روزانه</div><div class="value" id="change">—</div></div></div>
+<div class="actions"><button id="download">دانلود JSON لحظه‌ای</button><button id="copy">کپی JSON</button><button id="reconnect">اتصال مجدد</button><span class="pill" id="updated">آخرین پیام: —</span></div>
+<div class="card"><div class="actions"><b>نمودار کندلی</b><span><button data-tf="5">۵ دقیقه</button> <button data-tf="15">۱۵ دقیقه</button> <button data-tf="60">۱ ساعت</button></span></div><div id="chart" style="height:330px"></div><div class="note" id="chartNote">در حال دریافت تاریخچه...</div></div>
+<div class="layout"><section class="card"><b>دفتر سفارشات زنده (۱۰ سطح اول)</b><div class="book"><div><p class="muted">فروشندگان (ASK)</p><div id="asks" class="levels">—</div></div><div><p class="muted">خریداران (BID)</p><div id="bids" class="levels">—</div></div></div><p class="note">سفارش‌های باز ممکن است لغو شوند؛ دیوار سفارش به‌تنهایی سیگنال قطعی نیست.</p></section>
+<section class="card"><b>آخرین معاملات اجراشده</b><table><thead><tr><th>زمان</th><th>سمت</th><th>قیمت</th><th>حجم</th></tr></thead><tbody id="trades"><tr><td colspan="4">منتظر داده...</td></tr></tbody></table></section></div>
+<p class="note">این صفحه فقط وقتی باز است و اینترنت دارد داده زنده دریافت می‌کند. JSON دانلودی یک snapshot از همان لحظه است. برای جمع‌آوری هنگام بسته بودن صفحه، سرور همیشه‌فعال لازم است.</p>
+</main>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const $=id=>document.getElementById(id), WS='wss://ws.nobitex.ir/connection/websocket';
+const channels=['public:orderbook-ETHUSDT','public:trades-ETHUSDT','public:candle-ETHUSDT-5','public:candle-ETHUSDT-15','public:candle-ETHUSDT-60','public:market-stats-ETHUSDT'];
+let ws, rid=1, retry=1000, timer, tf=15, chart, series;
+const data={exchange:'Nobitex',symbol:'ETHUSDT',connected:false,receivedAt:null,orderbook:null,marketStats:null,candles:{},trades:[]};
+const fmt=x=>x==null?'—':Number(x).toLocaleString('en-US',{maximumFractionDigits:8});
+const time=x=>new Date(x||Date.now()).toLocaleString('fa-IR');
+function send(x){if(ws?.readyState===1)ws.send(JSON.stringify(x))}
+function connect(){clearTimeout(timer);try{ws?.close()}catch(e){} $('status').textContent='در حال اتصال...';ws=new WebSocket(WS);
+ws.onopen=()=>{retry=1000;send({connect:{},id:rid++})};
+ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.connect){channels.forEach(channel=>send({subscribe:{channel},id:rid++}));return}if(!m.push)return;
+let ch=m.push.channel,d=m.push.pub?.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch{}}
+if(ch.includes('orderbook-')){data.orderbook=d;renderBook(d)}
+else if(ch.includes('trades-')){data.trades.unshift(d);data.trades=data.trades.slice(0,40);renderTrades()}
+else if(ch.includes('candle-')){let n=Number(ch.split('-').pop());data.candles[n]=d;updateCandle(n,d)}
+else if(ch.includes('market-stats-')){data.marketStats=d;$('change').textContent=(d.dayChange??'—')+'%';if(d.latest)$('price').textContent=fmt(d.latest)}
+data.connected=true;data.receivedAt=new Date().toISOString();$('status').textContent='متصل · داده زنده';$('updated').textContent='آخرین پیام: '+time();};
+ws.onerror=()=>{$('status').textContent='خطای اتصال؛ تلاش مجدد'};
+ws.onclose=()=>{data.connected=false;$('status').textContent='قطع اتصال؛ تلاش مجدد';timer=setTimeout(connect,retry);retry=Math.min(retry*2,30000)}}
+function renderBook(d){if(!d)return;$('price').textContent=fmt(d.lastTradePrice);$('priceTime').textContent='به‌روزرسانی: '+time(d.lastUpdate);$('bid').textContent=fmt(d.bids?.[0]?.[0]);$('ask').textContent=fmt(d.asks?.[0]?.[0]);$('asks').innerHTML=(d.asks||[]).slice(0,10).map(x=>'<div class="level"><span class="red">'+fmt(x[0])+'</span><span>'+fmt(x[1])+'</span></div>').join('');$('bids').innerHTML=(d.bids||[]).slice(0,10).map(x=>'<div class="level"><span class="green">'+fmt(x[0])+'</span><span>'+fmt(x[1])+'</span></div>').join('')}
+function renderTrades(){$('trades').innerHTML=data.trades.slice(0,12).map(t=>'<tr><td>'+time(t.time)+'</td><td class="'+(t.type==='buy'?'green':'red')+'">'+(t.type==='buy'?'خرید':'فروش')+'</td><td>'+fmt(t.price)+'</td><td>'+fmt(t.volume)+'</td></tr>').join('')||'<tr><td colspan="4">منتظر داده...</td></tr>'}
+function updateCandle(n,d){if(!d||!d.t)return;let c={time:Number(d.t),open:Number(d.o),high:Number(d.h),low:Number(d.l),close:Number(d.c)};if(n===tf&&series)series.update(c)}
+async function history(n){tf=n;if(!series)return;$('chartNote').textContent='در حال دریافت تاریخچه '+n+' دقیقه‌ای...';try{let to=Math.floor(Date.now()/1000),from=to-180*n*60;let r=await fetch('https://apiv2.nobitex.ir/market/udf/history?symbol=ETHUSDT&resolution='+n+'&from='+from+'&to='+to);let d=await r.json();if(d.s!=='ok')throw 0;series.setData(d.t.map((t,i)=>({time:+t,open:+d.o[i],high:+d.h[i],low:+d.l[i],close:+d.c[i]})));chart.timeScale().fitContent();$('chartNote').textContent='تاریخچه بارگذاری شد؛ کندل جاری از WebSocket به‌روز می‌شود.'}catch(e){$('chartNote').textContent='دریافت تاریخچه ممکن نشد؛ اتصال داده‌های لحظه‌ای جداگانه ادامه دارد.'}}
+function snapshot(){return {...data,exportedAt:new Date().toISOString()}}
+function download(){let b=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ETHUSDT_live_'+Date.now()+'.json';a.click();URL.revokeObjectURL(a.href)}
+$('download').onclick=download;$('copy').onclick=()=>navigator.clipboard?.writeText(JSON.stringify(snapshot(),null,2));$('reconnect').onclick=connect;
+document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>history(+b.dataset.tf));
+if(window.LightweightCharts){chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#131c31'},textColor:'#cbd7eb'},grid:{vertLines:{color:'#25324b'},horzLines:{color:'#25324b'}},timeScale:{timeVisible:true},height:330});series=chart.addCandlestickSeries({upColor:'#21c58e',downColor:'#ff667a',borderUpColor:'#21c58e',borderDownColor:'#ff667a',wickUpColor:'#21c58e',wickDownColor:'#ff667a'});history(15);window.addEventListener('resize',()=>chart.applyOptions({width:$('chart').clientWidth}))}else $('chartNote').textContent='کتابخانه نمودار بارگذاری نشد.';
+connect();
+</script></body></html>
