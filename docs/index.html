@@ -29,7 +29,10 @@ const channels=['public:orderbook-ETHUSDT','public:trades-ETHUSDT','public:candl
 let ws, rid=1, retry=1000, timer, tf=15, chart, series;
 const data={exchange:'Nobitex',symbol:'ETHUSDT',connected:false,receivedAt:null,orderbook:null,marketStats:null,candles:{},trades:[]};
 const fmt=x=>x==null?'—':Number(x).toLocaleString('en-US',{maximumFractionDigits:8});
-const time=x=>new Date(x||Date.now()).toLocaleString('fa-IR');
+const asDate=x=>{if(x&&typeof x==='object'&&'year'in x)return new Date(Date.UTC(x.year,x.month-1,x.day));let n=Number(x||Date.now());return new Date(n<1e12?n*1000:n)};
+const time=x=>asDate(x).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'});
+const chartTime=x=>asDate(x).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const chartTick=x=>asDate(x).toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hour12:false});
 function send(x){if(ws?.readyState===1)ws.send(JSON.stringify(x))}
 function connect(){clearTimeout(timer);try{ws?.close()}catch(e){} $('status').textContent='در حال اتصال...';ws=new WebSocket(WS);
 ws.onopen=()=>{retry=1000;send({connect:{},id:rid++})};
@@ -50,6 +53,6 @@ function snapshot(){return {...data,exportedAt:new Date().toISOString()}}
 function download(){let b=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ETHUSDT_live_'+Date.now()+'.json';a.click();URL.revokeObjectURL(a.href)}
 $('download').onclick=download;$('copy').onclick=()=>navigator.clipboard?.writeText(JSON.stringify(snapshot(),null,2));$('reconnect').onclick=connect;
 document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>history(+b.dataset.tf));
-if(window.LightweightCharts){chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#131c31'},textColor:'#cbd7eb'},grid:{vertLines:{color:'#25324b'},horzLines:{color:'#25324b'}},timeScale:{timeVisible:true},height:330});series=chart.addCandlestickSeries({upColor:'#21c58e',downColor:'#ff667a',borderUpColor:'#21c58e',borderDownColor:'#ff667a',wickUpColor:'#21c58e',wickDownColor:'#ff667a'});history(15);window.addEventListener('resize',()=>chart.applyOptions({width:$('chart').clientWidth}))}else $('chartNote').textContent='کتابخانه نمودار بارگذاری نشد.';
+if(window.LightweightCharts){chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#131c31'},textColor:'#cbd7eb'},localization:{locale:'fa-IR',timeFormatter:chartTime},grid:{vertLines:{color:'#25324b'},horzLines:{color:'#25324b'}},timeScale:{timeVisible:true,tickMarkFormatter:chartTick},height:330});series=chart.addCandlestickSeries({upColor:'#21c58e',downColor:'#ff667a',borderUpColor:'#21c58e',borderDownColor:'#ff667a',wickUpColor:'#21c58e',wickDownColor:'#ff667a'});history(15);window.addEventListener('resize',()=>chart.applyOptions({width:$('chart').clientWidth}))}else $('chartNote').textContent='کتابخانه نمودار بارگذاری نشد.';
 connect();
 </script></body></html>
