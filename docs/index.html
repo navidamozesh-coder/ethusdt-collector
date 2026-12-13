@@ -1,58 +1,199 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ETHUSDT Live</title>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>ETHUSDT Live | Nobitex</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#25324b;--muted:#9aabc6;--green:#21c58e;--red:#ff667a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf1ff;font-family:Tahoma,Arial,sans-serif}main{max-width:1100px;margin:auto;padding:18px}
-header,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:22px;margin:8px 0}.muted,.note{color:var(--muted);font-size:12px;line-height:1.9}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:bold;direction:ltr;text-align:right;margin-top:8px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}
-button{background:#20375d;color:white;border:1px solid #38537e;padding:10px 13px;border-radius:9px;font:inherit;cursor:pointer}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);font-size:12px}
-.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.book{display:grid;grid-template-columns:1fr 1fr;gap:12px}.levels{direction:ltr;font:12px monospace}.level{display:flex;justify-content:space-between;border-bottom:1px solid #202b42;padding:6px 0;gap:8px}
-table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:right;padding:9px 5px;border-bottom:1px solid #202b42}th{color:var(--muted)}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.value{font-size:19px}}
-</style></head><body><main>
-<header><div><h1>ETHUSDT · داده زنده نوبیتکس</h1><div class="muted">اتصال مستقیم WebSocket عمومی · بدون API Key</div></div><div class="pill" id="status">در حال اتصال...</div></header>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--panel2:#10192c;--line:#25324b;--muted:#9aabc6;--text:#eaf1ff;--green:#21c58e;--red:#ff667a;--amber:#f6bf58;--blue:#6ca8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+main{max-width:1280px;margin:auto;padding:16px}
+header,.actions,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:21px;margin:6px 0}.muted,.note{color:var(--muted);font-size:12px;line-height:1.9}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;min-width:0}
+.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:bold;direction:ltr;text-align:right;margin-top:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}
+button{background:#20375d;color:white;border:1px solid #38537e;padding:9px 12px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.active{background:#315c92;border-color:#76aef8;color:white}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border-radius:100%;background:var(--amber);display:inline-block}.dot.good{background:var(--green)}.dot.bad{background:var(--red)}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.book{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.levels{direction:ltr;font:12px ui-monospace,Consolas,monospace}
+.level{display:flex;justify-content:space-between;border-bottom:1px solid #202b42;padding:6px 0;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:12px;direction:rtl}
+td,th{text-align:right;padding:8px 5px;border-bottom:1px solid #202b42;white-space:nowrap}th{color:var(--muted);font-weight:normal}
+.table-wrap{overflow:auto}
+.chart-wrap{width:100%;height:360px;direction:ltr}
+.rsi-wrap{width:100%;height:150px;direction:ltr}
+.tf{display:flex;gap:6px;flex-wrap:wrap}
+.indicators{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.indicator{border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:10px;min-width:0}
+.indicator .value{font-size:17px;margin-top:5px}
+.feeds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0}
+.feed{background:var(--panel2);border:1px solid var(--line);padding:8px 9px;border-radius:9px;font-size:11px;color:var(--muted);min-width:0}
+.feed b{display:block;color:var(--text);font-weight:normal;margin-bottom:3px}
+.warn{border:1px solid #735b2b;background:#2c2415;color:#f5d69c;border-radius:10px;padding:10px;font-size:12px;line-height:1.8}
+.good-note{border:1px solid #225b4b;background:#10291f;color:#b8f0d7;border-radius:10px;padding:10px;font-size:12px;line-height:1.8}
+@media(max-width:760px){main{padding:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}.feeds{grid-template-columns:repeat(2,minmax(0,1fr))}.indicators{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-wrap{height:320px}.value{font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>ETHUSDT · پنل زنده نوبیتکس</h1><div class="muted">داده عمومی بازار · زمان نمایش: تهران (UTC+3:30) · بدون نیاز به API Key</div></div>
+ <div class="pill" id="status"><span class="dot"></span><span id="statusText">در حال اتصال...</span></div>
+</header>
+
 <div class="grid">
-<div class="card"><div class="label">آخرین قیمت معامله</div><div class="value" id="price">—</div><div class="muted" id="priceTime">—</div></div>
-<div class="card"><div class="label">بهترین خرید (Bid)</div><div class="value green" id="bid">—</div></div>
-<div class="card"><div class="label">بهترین فروش (Ask)</div><div class="value red" id="ask">—</div></div>
-<div class="card"><div class="label">تغییر روزانه</div><div class="value" id="change">—</div></div></div>
-<div class="actions"><button id="download">دانلود JSON لحظه‌ای</button><button id="copy">کپی JSON</button><button id="reconnect">اتصال مجدد</button><span class="pill" id="updated">آخرین پیام: —</span></div>
-<div class="card"><div class="actions"><b>نمودار کندلی</b><span><button data-tf="5">۵ دقیقه</button> <button data-tf="15">۱۵ دقیقه</button> <button data-tf="60">۱ ساعت</button></span></div><div id="chart" style="height:330px"></div><div class="note" id="chartNote">در حال دریافت تاریخچه...</div></div>
-<div class="layout"><section class="card"><b>دفتر سفارشات زنده (۱۰ سطح اول)</b><div class="book"><div><p class="muted">فروشندگان (ASK)</p><div id="asks" class="levels">—</div></div><div><p class="muted">خریداران (BID)</p><div id="bids" class="levels">—</div></div></div><p class="note">سفارش‌های باز ممکن است لغو شوند؛ دیوار سفارش به‌تنهایی سیگنال قطعی نیست.</p></section>
-<section class="card"><b>آخرین معاملات اجراشده</b><table><thead><tr><th>زمان</th><th>سمت</th><th>قیمت</th><th>حجم</th></tr></thead><tbody id="trades"><tr><td colspan="4">منتظر داده...</td></tr></tbody></table></section></div>
-<p class="note">این صفحه فقط وقتی باز است و اینترنت دارد داده زنده دریافت می‌کند. JSON دانلودی یک snapshot از همان لحظه است. برای جمع‌آوری هنگام بسته بودن صفحه، سرور همیشه‌فعال لازم است.</p>
+ <div class="card"><div class="label">آخرین معامله</div><div class="value" id="price">—</div><div class="muted" id="priceTime">منتظر داده...</div></div>
+ <div class="card"><div class="label">بهترین خرید (Bid)</div><div class="value green" id="bid">—</div><div class="muted" id="bidQty">حجم: —</div></div>
+ <div class="card"><div class="label">بهترین فروش (Ask)</div><div class="value red" id="ask">—</div><div class="muted" id="askQty">حجم: —</div></div>
+ <div class="card"><div class="label">تغییر ۲۴ ساعته</div><div class="value" id="change">—</div><div class="muted" id="dayRange">کف/سقف: —</div></div>
+</div>
+
+<div class="actions">
+ <div class="actions">
+  <button id="download">دانلود JSON کامل</button>
+  <button id="copy">کپی JSON</button>
+  <button id="reconnect">اتصال مجدد</button>
+ </div>
+ <span class="pill" id="updated">آخرین پیام: —</span>
+ <span class="pill" id="clock">ساعت تهران: —</span>
+</div>
+
+<div class="feeds">
+ <div class="feed"><b>وب‌سوکت</b><span id="feed-ws">در انتظار</span></div>
+ <div class="feed"><b>دفتر سفارش</b><span id="feed-book">در انتظار</span></div>
+ <div class="feed"><b>معاملات</b><span id="feed-trades">در انتظار</span></div>
+ <div class="feed"><b>آمار بازار</b><span id="feed-stats">در انتظار</span></div>
+ <div class="feed"><b>تاریخچه کندل</b><span id="feed-history">در انتظار</span></div>
+</div>
+
+<div class="card">
+ <div class="section-head">
+  <b>نمودار کندلی</b>
+  <div class="tf">
+   <button data-tf="5">۵ دقیقه</button>
+   <button data-tf="15" class="active">۱۵ دقیقه</button>
+   <button data-tf="60">۱ ساعت</button>
+  </div>
+ </div>
+ <div class="indicators">
+  <div class="indicator"><div class="label">RSI 14</div><div class="value" id="rsi">—</div><div class="muted" id="rsiState">—</div></div>
+  <div class="indicator"><div class="label">EMA 20</div><div class="value" id="ema20">—</div><div class="muted">میانگین نمایی کوتاه‌مدت</div></div>
+  <div class="indicator"><div class="label">EMA 50</div><div class="value" id="ema50">—</div><div class="muted">میانگین نمایی میان‌مدت</div></div>
+  <div class="indicator"><div class="label">MACD (12,26,9)</div><div class="value" id="macd">—</div><div class="muted" id="macdState">—</div></div>
+ </div>
+ <div id="chart" class="chart-wrap"></div>
+ <div class="note" id="chartNote">در حال بارگذاری تاریخچه...</div>
+ <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div class="label">RSI · دوره ۱۴</div><div id="rsiChart" class="rsi-wrap"></div></div>
+ <div class="note">زمان خام کندل‌ها به‌صورت Unix UTC نگهداری می‌شود؛ فقط برچسب‌های محور و زمان معاملات به ساعت تهران تبدیل می‌شوند. ساعت روی محور نمودار به معنی جابه‌جایی قیمت یا کندل نیست.</div>
+</div>
+
+<div class="layout">
+ <section class="card">
+  <div class="section-head"><b>دفتر سفارش زنده · ۱۰ سطح اول</b><span class="muted" id="bookTime">—</span></div>
+  <div class="book">
+   <div><p class="muted">فروشندگان (ASK)</p><div id="asks" class="levels">—</div></div>
+   <div><p class="muted">خریداران (BID)</p><div id="bids" class="levels">—</div></div>
+  </div>
+  <p class="note">دفتر اولیه از REST بارگذاری می‌شود و تغییرات بعدی از WebSocket می‌آیند. سفارش‌های باز ممکن است لغو شوند؛ دیوار سفارش به‌تنهایی سیگنال قطعی نیست.</p>
+ </section>
+ <section class="card">
+  <div class="section-head"><b>آخرین معاملات اجراشده</b><span class="muted" id="tradeCount">۰ معامله</span></div>
+  <div class="table-wrap"><table><thead><tr><th>زمان تهران</th><th>سمت</th><th>قیمت</th><th>حجم ETH</th></tr></thead><tbody id="trades"><tr><td colspan="4">منتظر داده...</td></tr></tbody></table></div>
+ </section>
+</div>
+
+<div class="warn" id="dataWarning" style="display:none;margin-top:8px"></div>
+<p class="note">این پنل فقط هنگام بازبودن صفحه و اتصال اینترنت داده زنده دریافت می‌کند. فایل JSON اکنون شامل تاریخچه کندل‌های ۵، ۱۵ و ۶۰ دقیقه‌ای، آخرین کندل‌ها، دفتر سفارش، معاملات، آمار بازار و زمان آخرین دریافت هر منبع است. این پنل سفارش معاملاتی ثبت نمی‌کند و در زمان بسته‌بودن صفحه داده جمع نمی‌کند.</p>
 </main>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+
 <script>
-const $=id=>document.getElementById(id), WS='wss://ws.nobitex.ir/connection/websocket';
-const channels=['public:orderbook-ETHUSDT','public:trades-ETHUSDT','public:candle-ETHUSDT-5','public:candle-ETHUSDT-15','public:candle-ETHUSDT-60','public:market-stats-ETHUSDT'];
-let ws, rid=1, retry=1000, timer, tf=15, chart, series;
-const data={exchange:'Nobitex',symbol:'ETHUSDT',connected:false,receivedAt:null,orderbook:null,marketStats:null,candles:{},trades:[]};
-const fmt=x=>x==null?'—':Number(x).toLocaleString('en-US',{maximumFractionDigits:8});
-const asDate=x=>{if(x&&typeof x==='object'&&'year'in x)return new Date(Date.UTC(x.year,x.month-1,x.day));let n=Number(x||Date.now());return new Date(n<1e12?n*1000:n)};
-const time=x=>asDate(x).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'});
-const chartTime=x=>asDate(x).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-const chartTick=x=>asDate(x).toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hour12:false});
-function send(x){if(ws?.readyState===1)ws.send(JSON.stringify(x))}
-function connect(){clearTimeout(timer);try{ws?.close()}catch(e){} $('status').textContent='در حال اتصال...';ws=new WebSocket(WS);
-ws.onopen=()=>{retry=1000;send({connect:{},id:rid++})};
-ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.connect){channels.forEach(channel=>send({subscribe:{channel},id:rid++}));return}if(!m.push)return;
-let ch=m.push.channel,d=m.push.pub?.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch{}}
-if(ch.includes('orderbook-')){data.orderbook=d;renderBook(d)}
-else if(ch.includes('trades-')){data.trades.unshift(d);data.trades=data.trades.slice(0,40);renderTrades()}
-else if(ch.includes('candle-')){let n=Number(ch.split('-').pop());data.candles[n]=d;updateCandle(n,d)}
-else if(ch.includes('market-stats-')){data.marketStats=d;$('change').textContent=(d.dayChange??'—')+'%';if(d.latest)$('price').textContent=fmt(d.latest)}
-data.connected=true;data.receivedAt=new Date().toISOString();$('status').textContent='متصل · داده زنده';$('updated').textContent='آخرین پیام: '+time();};
-ws.onerror=()=>{$('status').textContent='خطای اتصال؛ تلاش مجدد'};
-ws.onclose=()=>{data.connected=false;$('status').textContent='قطع اتصال؛ تلاش مجدد';timer=setTimeout(connect,retry);retry=Math.min(retry*2,30000)}}
-function renderBook(d){if(!d)return;$('price').textContent=fmt(d.lastTradePrice);$('priceTime').textContent='به‌روزرسانی: '+time(d.lastUpdate);$('bid').textContent=fmt(d.bids?.[0]?.[0]);$('ask').textContent=fmt(d.asks?.[0]?.[0]);$('asks').innerHTML=(d.asks||[]).slice(0,10).map(x=>'<div class="level"><span class="red">'+fmt(x[0])+'</span><span>'+fmt(x[1])+'</span></div>').join('');$('bids').innerHTML=(d.bids||[]).slice(0,10).map(x=>'<div class="level"><span class="green">'+fmt(x[0])+'</span><span>'+fmt(x[1])+'</span></div>').join('')}
-function renderTrades(){$('trades').innerHTML=data.trades.slice(0,12).map(t=>'<tr><td>'+time(t.time)+'</td><td class="'+(t.type==='buy'?'green':'red')+'">'+(t.type==='buy'?'خرید':'فروش')+'</td><td>'+fmt(t.price)+'</td><td>'+fmt(t.volume)+'</td></tr>').join('')||'<tr><td colspan="4">منتظر داده...</td></tr>'}
-function updateCandle(n,d){if(!d||!d.t)return;let c={time:Number(d.t),open:Number(d.o),high:Number(d.h),low:Number(d.l),close:Number(d.c)};if(n===tf&&series)series.update(c)}
-async function history(n){tf=n;if(!series)return;$('chartNote').textContent='در حال دریافت تاریخچه '+n+' دقیقه‌ای...';try{let to=Math.floor(Date.now()/1000),from=to-180*n*60;let r=await fetch('https://apiv2.nobitex.ir/market/udf/history?symbol=ETHUSDT&resolution='+n+'&from='+from+'&to='+to);let d=await r.json();if(d.s!=='ok')throw 0;series.setData(d.t.map((t,i)=>({time:+t,open:+d.o[i],high:+d.h[i],low:+d.l[i],close:+d.c[i]})));chart.timeScale().fitContent();$('chartNote').textContent='تاریخچه بارگذاری شد؛ کندل جاری از WebSocket به‌روز می‌شود.'}catch(e){$('chartNote').textContent='دریافت تاریخچه ممکن نشد؛ اتصال داده‌های لحظه‌ای جداگانه ادامه دارد.'}}
-function snapshot(){return {...data,exportedAt:new Date().toISOString()}}
-function download(){let b=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ETHUSDT_live_'+Date.now()+'.json';a.click();URL.revokeObjectURL(a.href)}
-$('download').onclick=download;$('copy').onclick=()=>navigator.clipboard?.writeText(JSON.stringify(snapshot(),null,2));$('reconnect').onclick=connect;
-document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>history(+b.dataset.tf));
-if(window.LightweightCharts){chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#131c31'},textColor:'#cbd7eb'},localization:{locale:'fa-IR',timeFormatter:chartTime},grid:{vertLines:{color:'#25324b'},horzLines:{color:'#25324b'}},timeScale:{timeVisible:true,tickMarkFormatter:chartTick},height:330});series=chart.addCandlestickSeries({upColor:'#21c58e',downColor:'#ff667a',borderUpColor:'#21c58e',borderDownColor:'#ff667a',wickUpColor:'#21c58e',wickDownColor:'#ff667a'});history(15);window.addEventListener('resize',()=>chart.applyOptions({width:$('chart').clientWidth}))}else $('chartNote').textContent='کتابخانه نمودار بارگذاری نشد.';
-connect();
-</script></body></html>
+(function(){
+"use strict";
+var API="https://apiv2.nobitex.ir",WS_URL="wss://ws.nobitex.ir/connection/websocket";
+var CHANNELS=["public:orderbook-ETHUSDT","public:trades-ETHUSDT","public:candle-ETHUSDT-5","public:candle-ETHUSDT-15","public:candle-ETHUSDT-60","public:market-stats-ETHUSDT"];
+var $=function(id){return document.getElementById(id)};
+var tf=15,ws=null,socketGeneration=0,retryMs=1000,retryTimer=null,requestId=1,chart=null,candleSeries=null,ema20Series=null,ema50Series=null,rsiChart=null,rsiSeries=null;
+var pendingCommands=new Map(),historyRequest=0,lastWsStatsAt=0,lastWsBookAt=0;
+var data={exchange:"Nobitex",symbol:"ETHUSDT",timezone:"Asia/Tehran",connected:false,connectionState:"connecting",receivedAt:null,feeds:{},orderbook:null,marketStats:null,candles:{},history:{},trades:[],subscriptionState:{}};
+var num=function(v){var n=Number(v);return Number.isFinite(n)?n:null};
+var fmt=function(v,digits){var n=num(v);return n===null?"—":n.toLocaleString("en-US",{maximumFractionDigits:digits==null?8:digits})};
+var pDate=function(ts,includeDate){var n=num(ts);if(n===null)return "—";if(n>1e12)n=n/1000;var opts=includeDate?{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}:{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false};return new Intl.DateTimeFormat("fa-IR",opts).format(new Date(n*1000))};
+var chartDate=function(t,withDate){var d;if(typeof t==="number")d=new Date(t*1000);else if(t&&typeof t==="object"&&"year"in t)d=new Date(Date.UTC(t.year,t.month-1,t.day));else return "";var opts=withDate?{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}:{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit",hour12:false};return new Intl.DateTimeFormat("fa-IR",opts).format(d)};
+var setFeed=function(id,message){var el=$("feed-"+id);if(el)el.textContent=message};
+var setStatus=function(message,kind){$("statusText").textContent=message;$("status").querySelector(".dot").className="dot"+(kind==="good"?" good":kind==="bad"?" bad":"");$("feed-ws").textContent=message};
+var markFeed=function(id){data.feeds[id]={receivedAt:new Date().toISOString(),status:"ok"};setFeed(id,"دریافت شد · "+pDate(Date.now(),false))};
+var parseData=function(v){if(typeof v==="string"){try{return JSON.parse(v)}catch(e){return null}}return v};
+var getCandles=function(n){return data.history[String(n)]||[]};
+var validCandle=function(d){if(!d)return null;var t=num(d.t),o=num(d.o),h=num(d.h),l=num(d.l),c=num(d.c),v=num(d.v);if(t===null||o===null||h===null||l===null||c===null)return null;if(t>1e12)t=Math.floor(t/1000);return {time:Math.floor(t),open:o,high:h,low:l,close:c,volume:v===null?0:v}};
+var fromHistory=function(raw){var out=[];if(!raw||raw.s!=="ok"||!Array.isArray(raw.t))return out;for(var i=0;i<raw.t.length;i++){var c=validCandle({t:raw.t[i],o:raw.o&&raw.o[i],h:raw.h&&raw.h[i],l:raw.l&&raw.l[i],c:raw.c&&raw.c[i],v:raw.v&&raw.v[i]});if(c)out.push(c)}out.sort(function(a,b){return a.time-b.time});return out};
+var upsertCandle=function(n,c){var k=String(n),arr=getCandles(n).slice(),idx=arr.findIndex(function(x){return x.time===c.time});if(idx>=0)arr[idx]=c;else arr.push(c);arr.sort(function(a,b){return a.time-b.time});if(arr.length>500)arr=arr.slice(-500);data.history[k]=arr;data.candles[k]=c;if(Number(n)===tf)drawChart()};
+var normalizeBook=function(d,source){if(!d||!Array.isArray(d.asks)||!Array.isArray(d.bids))return null;var asks=d.asks.map(function(x){return [num(x[0]),num(x[1])]}).filter(function(x){return x[0]!==null&&x[1]!==null&&x[1]>0}).sort(function(a,b){return a[0]-b[0]});var bids=d.bids.map(function(x){return [num(x[0]),num(x[1])]}).filter(function(x){return x[0]!==null&&x[1]!==null&&x[1]>0}).sort(function(a,b){return b[0]-a[0]});return {asks:asks,bids:bids,lastTradePrice:d.lastTradePrice||null,lastUpdate:num(d.lastUpdate),source:source||"websocket",receivedAt:new Date().toISOString()}};
+var renderBook=function(d){if(!d)return;var asks=d.asks.slice(0,10),bids=d.bids.slice(0,10);$("asks").innerHTML=asks.map(function(x){return '<div class="level"><span class="red">'+fmt(x[0],4)+'</span><span>'+fmt(x[1],6)+'</span></div>'}).join("")||"—";$("bids").innerHTML=bids.map(function(x){return '<div class="level"><span class="green">'+fmt(x[0],4)+'</span><span>'+fmt(x[1],6)+'</span></div>'}).join("")||"—";$("bid").textContent=bids.length?fmt(bids[0][0],4):"—";$("ask").textContent=asks.length?fmt(asks[0][0],4):"—";$("bidQty").textContent="حجم: "+(bids.length?fmt(bids[0][1],6):"—")+" ETH";$("askQty").textContent="حجم: "+(asks.length?fmt(asks[0][1],6):"—")+" ETH";$("bookTime").textContent="به‌روزرسانی: "+pDate(d.lastUpdate||Date.now(),true);var spread=asks.length&&bids.length?asks[0][0]-bids[0][0]:null;data.spread=spread};
+var setPrice=function(price,time){if(num(price)===null)return;$("price").textContent=fmt(price,4);$("priceTime").textContent=time?"زمان معامله: "+pDate(time,true):"آخرین قیمت دریافت‌شده";data.lastPrice={price:num(price),time:time||Date.now()}};
+var renderStats=function(d){if(!d)return;data.marketStats=d;$("change").textContent=(d.dayChange==null?"—":fmt(d.dayChange,2)+"%");$("change").className="value "+(num(d.dayChange)>=0?"green":"red");$("dayRange").textContent="کف/سقف: "+fmt(d.dayLow,2)+" / "+fmt(d.dayHigh,2);if(d.latest!=null)setPrice(d.latest,Date.now())};
+var tradeKey=function(t){return [t.time,t.price,t.volume,t.type].join("|")};
+var addTrades=function(input,source){var arr=Array.isArray(input)?input:[input];var existing=new Set(data.trades.map(tradeKey));arr.forEach(function(t){if(!t||num(t.price)===null)return;var clean={price:num(t.price),time:num(t.time)||Date.now(),type:String(t.type||"").toLowerCase(),volume:num(t.volume)||0};if(clean.time<1e12)clean.time*=1000;var k=tradeKey(clean);if(!existing.has(k)){data.trades.push(clean);existing.add(k)}});data.trades.sort(function(a,b){return b.time-a.time});data.trades=data.trades.slice(0,100);if(arr.length){var newest=arr.filter(function(t){return t&&num(t.price)!==null}).sort(function(a,b){return Number(b.time||0)-Number(a.time||0)})[0];if(newest)setPrice(newest.price,newest.time)}renderTrades();if(source==="websocket")markFeed("trades")};
+var renderTrades=function(){$("tradeCount").textContent=fmt(data.trades.length,0)+" معامله";$("trades").innerHTML=data.trades.slice(0,15).map(function(t){var buy=t.type==="buy";return "<tr><td>"+pDate(t.time,true)+"</td><td class='"+(buy?"green":"red")+"'>"+(buy?"خرید":t.type==="sell"?"فروش":"—")+"</td><td>"+fmt(t.price,4)+"</td><td>"+fmt(t.volume,6)+"</td></tr>"}).join("")||'<tr><td colspan="4">منتظر داده...</td></tr>'};
+var ema=function(values,period){var out=[],alpha=2/(period+1),prev=null;values.forEach(function(v){if(v===null||!Number.isFinite(v)){out.push(null);return}prev=prev===null?v:v*alpha+prev*(1-alpha);out.push(prev)});return out};
+var rsi=function(values,period){var out=new Array(values.length).fill(null);if(values.length<=period)return out;var gain=0,loss=0;for(var i=1;i<=period;i++){var diff=values[i]-values[i-1];if(diff>0)gain+=diff;else loss-=diff}var avgG=gain/period,avgL=loss/period;out[period]=avgL===0?(avgG===0?50:100):100-(100/(1+avgG/avgL));for(var j=period+1;j<values.length;j++){var delta=values[j]-values[j-1],g=delta>0?delta:0,l=delta<0?-delta:0;avgG=((avgG*(period-1))+g)/period;avgL=((avgL*(period-1))+l)/period;out[j]=avgL===0?(avgG===0?50:100):100-(100/(1+avgG/avgL))}return out};
+var macd=function(values){var e12=ema(values,12),e26=ema(values,26),line=values.map(function(v,i){return e12[i]===null||e26[i]===null?null:e12[i]-e26[i]});var valid=line.map(function(x){return x===null?0:x});var sig=ema(valid,9);return {line:line,signal:sig}};
+var drawChart=function(){if(!chart||!candleSeries)return;var bars=getCandles(tf);if(!bars.length){$("chartNote").textContent="برای این تایم‌فریم هنوز تاریخچه دریافت نشده است.";return}var closes=bars.map(function(x){return x.close}),e20=ema(closes,20),e50=ema(closes,50),r=rsi(closes,14),m=macd(closes);
+var candles=bars.map(function(x){return {time:x.time,open:x.open,high:x.high,low:x.low,close:x.close}});candleSeries.setData(candles);
+ema20Series.setData(bars.map(function(x,i){return e20[i]===null?null:{time:x.time,value:e20[i]}}).filter(Boolean));
+ema50Series.setData(bars.map(function(x,i){return e50[i]===null?null:{time:x.time,value:e50[i]}}).filter(Boolean));
+if(rsiSeries)rsiSeries.setData(bars.map(function(x,i){return r[i]===null?null:{time:x.time,value:r[i]}}).filter(Boolean));
+var last=bars.length-1,rv=r[last],v20=e20[last],v50=e50[last],mv=m.line[last],ms=m.signal[last];
+$("rsi").textContent=rv===null?"—":fmt(rv,2);$("rsi").className="value "+(rv>=70?"red":rv<=30?"green":"");
+$("rsiState").textContent=rv===null?"داده کافی نیست":rv>=70?"ناحیه اشباع خرید":rv<=30?"ناحیه اشباع فروش":"محدوده میانی";
+$("ema20").textContent=v20===null?"—":fmt(v20,2);$("ema50").textContent=v50===null?"—":fmt(v50,2);
+$("macd").textContent=mv===null||ms===null?"—":fmt(mv-ms,4);$("macd").className="value "+(mv>=ms?"green":"red");$("macdState").textContent=mv===null?"داده کافی نیست":mv>=ms?"MACD بالای سیگنال":"MACD زیر سیگنال";
+$("chartNote").textContent=fmt(bars.length,0)+" کندل بارگذاری‌شده · آخرین کندل: "+pDate(bars[last].time,true)+" · EMA20 و EMA50 روی نمودار";
+chart.timeScale().fitContent();if(rsiChart)rsiChart.timeScale().fitContent()};
+var loadHistory=async function(n,draw){var id=++historyRequest;setFeed("history","در حال دریافت "+n+"m");try{var to=Math.floor(Date.now()/1000),from=to-(240*Number(n)*60);var url=API+"/market/udf/history?symbol=ETHUSDT&resolution="+n+"&from="+from+"&to="+to;var response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);var raw=await response.json();if(raw.s==="no_data"){data.history[String(n)]=[];throw new Error("no_data")}if(raw.s!=="ok")throw new Error(raw.errmsg||"پاسخ نامعتبر تاریخچه");var bars=fromHistory(raw);if(!bars.length)throw new Error("داده کندل معتبر نیست");var latestWs=data.candles[String(n)];if(latestWs){var index=bars.findIndex(function(x){return x.time===latestWs.time});if(index>=0)bars[index]=latestWs;else if(latestWs.time>bars[bars.length-1].time)bars.push(latestWs)}bars.sort(function(a,b){return a.time-b.time});data.history[String(n)]=bars.slice(-500);data.historyMeta=data.historyMeta||{};data.historyMeta[String(n)]={receivedAt:new Date().toISOString(),count:data.history[String(n)].length,source:"Nobitex UDF REST",resolution:Number(n)};setFeed("history","۵/۱۵/۶۰ دقیقه · "+(data.historyMeta["5"]?"آماده":"در حال تکمیل"));if(draw&&Number(n)===tf)drawChart();return true}catch(e){$("chartNote").textContent="بارگذاری تاریخچه "+n+" دقیقه‌ای ناموفق بود: "+e.message;setFeed("history","خطا در "+n+"m");return false}};
+var loadInitialBook=async function(){try{var r=await fetch(API+"/v3/orderbook/ETHUSDT",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();if(d.status!=="ok")throw new Error("REST orderbook status");var incoming=normalizeBook(d,"REST initial snapshot");if(!incoming)throw new Error("ساختار orderbook نامعتبر");if(!data.orderbook||!data.orderbook.lastUpdate||incoming.lastUpdate>=data.orderbook.lastUpdate){data.orderbook=incoming;renderBook(incoming);if(incoming.lastTradePrice)setPrice(incoming.lastTradePrice,incoming.lastUpdate)}markFeed("book")}catch(e){setFeed("book","خطا: "+e.message)}};
+var loadInitialStats=async function(){try{var r=await fetch(API+"/market/stats?srcCurrency=eth&dstCurrency=usdt",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();var stats=d.stats||{};var stat=stats["eth-usdt"]||stats["ETHUSDT"]||stats[Object.keys(stats)[0]];if(stat&&lastWsStatsAt===0)renderStats(stat);if(stat)markFeed("stats")}catch(e){setFeed("stats","خطا: "+e.message)}};
+var loadInitialTrades=async function(){try{var r=await fetch(API+"/v2/trades/ETHUSDT",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();if(d.status==="ok"&&Array.isArray(d.trades))addTrades(d.trades,"rest");markFeed("trades")}catch(e){setFeed("trades","منتظر WebSocket")}};
+var send=function(payload,socket){var active=socket||ws;if(active&&active.readyState===WebSocket.OPEN)active.send(typeof payload==="string"?payload:JSON.stringify(payload))};
+var scheduleReconnect=function(generation){if(generation!==socketGeneration)return;clearTimeout(retryTimer);var delay=Math.min(retryMs,30000)*(0.85+Math.random()*0.3);retryMs=Math.min(retryMs*2,30000);retryTimer=setTimeout(function(){connect(false)},delay)};
+var connect=function(manual){if(manual){retryMs=1000;clearTimeout(retryTimer)}var generation=++socketGeneration;var old=ws;ws=null;if(old){old.onclose=null;old.onmessage=null;old.onerror=null;try{old.close()}catch(e){}}
+pendingCommands.clear();data.connected=false;data.connectionState="connecting";setStatus("در حال اتصال...","");var socket;
+try{socket=new WebSocket(WS_URL);ws=socket}catch(e){setStatus("ساخت اتصال ناموفق","bad");scheduleReconnect(generation);return}
+socket.onopen=function(){if(generation!==socketGeneration)return;setStatus("اتصال برقرار · احراز کانال‌ها","");data.connectionState="handshaking";send({connect:{},id:requestId++},socket)};
+socket.onmessage=function(event){if(generation!==socketGeneration)return;var msg;try{msg=JSON.parse(event.data)}catch(e){return}
+if(msg&&typeof msg==="object"&&Object.keys(msg).length===0){send("{}",socket);return}
+if(msg&&msg.ping!==undefined){send("{}",socket);return}
+if(msg.error){setStatus("خطای سرور وب‌سوکت","bad");return}
+if(msg.id&&pendingCommands.has(msg.id)){var channel=pendingCommands.get(msg.id);pendingCommands.delete(msg.id);if(msg.error){data.subscriptionState[channel]="error";setFeed("ws","خطای اشتراک "+channel)}else{data.subscriptionState[channel]="subscribed"}}
+if(msg.connect){data.connected=true;data.connectionState="connected";retryMs=1000;setStatus("متصل · داده زنده","good");CHANNELS.forEach(function(channel){var id=requestId++;pendingCommands.set(id,channel);send({id:id,subscribe:{channel:channel}},socket)});return}
+if(!msg.push)return;
+var channel=msg.push.channel||"",payload=parseData(msg.push.pub&&msg.push.pub.data);if(payload===null||payload===undefined)return;data.receivedAt=new Date().toISOString();$("updated").textContent="آخرین پیام: "+pDate(Date.now(),true);
+if(channel.indexOf("orderbook-")>=0){var book=normalizeBook(payload,"WebSocket");if(book){if(!data.orderbook||!book.lastUpdate||!data.orderbook.lastUpdate||book.lastUpdate>=data.orderbook.lastUpdate){data.orderbook=book;renderBook(book);if(book.lastTradePrice)setPrice(book.lastTradePrice,book.lastUpdate)}lastWsBookAt=Date.now();markFeed("book")}}
+else if(channel.indexOf("trades-")>=0){addTrades(payload,"websocket")}
+else if(channel.indexOf("candle-")>=0){var resolution=Number(channel.split("-").pop()),c=validCandle(payload);if(c&&[5,15,60].indexOf(resolution)>=0){upsertCandle(resolution,c);markFeed("history")}}
+else if(channel.indexOf("market-stats-")>=0){renderStats(payload);lastWsStatsAt=Date.now();markFeed("stats")}
+};
+socket.onerror=function(){if(generation===socketGeneration)setStatus("خطای ارتباط؛ بررسی مجدد...","bad")};
+socket.onclose=function(){if(generation!==socketGeneration)return;data.connected=false;data.connectionState="disconnected";setStatus("اتصال قطع شد · تلاش مجدد","bad");scheduleReconnect(generation)};
+};
+var snapshot=function(){return JSON.parse(JSON.stringify(Object.assign({},data,{exportedAt:new Date().toISOString(),timezone:"Asia/Tehran",chartTimeStorage:"Unix UTC seconds",chartDisplayTimezone:"Asia/Tehran"})))};
+var download=function(){var blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ETHUSDT_Nobitex_"+Date.now()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500)};
+var copy=async function(){try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Clipboard API unavailable");await navigator.clipboard.writeText(JSON.stringify(snapshot(),null,2));$("copy").textContent="کپی شد";setTimeout(function(){$("copy").textContent="کپی JSON"},1800)}catch(e){$("copy").textContent="کپی نشد؛ JSON را دانلود کن";setTimeout(function(){$("copy").textContent="کپی JSON"},2500)}};
+var setTimeframe=function(n){tf=Number(n);document.querySelectorAll("[data-tf]").forEach(function(b){b.classList.toggle("active",Number(b.dataset.tf)===tf)});if(getCandles(tf).length)drawChart();else loadHistory(tf,true)};
+var initCharts=function(){if(!window.LightweightCharts)return false;var common={layout:{background:{color:"#131c31"},textColor:"#cbd7eb"},grid:{vertLines:{color:"#25324b"},horzLines:{color:"#25324b"}},localization:{locale:"fa-IR",timeFormatter:function(t){return chartDate(t,true)}},rightPriceScale:{borderColor:"#25324b"},timeScale:{timeVisible:true,secondsVisible:false,borderColor:"#25324b",tickMarkFormatter:function(t){return chartDate(t,false)}},crosshair:{mode:1}};chart=LightweightCharts.createChart($("chart"),Object.assign({},common,{height:360}));candleSeries=chart.addCandlestickSeries({upColor:"#21c58e",downColor:"#ff667a",borderUpColor:"#21c58e",borderDownColor:"#ff667a",wickUpColor:"#21c58e",wickDownColor:"#ff667a"});ema20Series=chart.addLineSeries({color:"#f6bf58",lineWidth:1,title:"EMA 20",lastValueVisible:true});ema50Series=chart.addLineSeries({color:"#6ca8ff",lineWidth:1,title:"EMA 50",lastValueVisible:true});rsiChart=LightweightCharts.createChart($("rsiChart"),Object.assign({},common,{height:150,rightPriceScale:{borderColor:"#25324b",scaleMargins:{top:0.12,bottom:0.12}},timeScale:{timeVisible:true,secondsVisible:false,visible:false}}));rsiSeries=rsiChart.addLineSeries({color:"#b48cff",lineWidth:2,priceFormat:{type:"price",precision:2,minMove:0.01},autoscaleInfoProvider:function(original){var res=original();if(res){res.priceRange.minValue=0;res.priceRange.maxValue=100}return res}});rsiSeries.createPriceLine({price:70,color:"#ff667a",lineStyle:2,lineWidth:1,axisLabelVisible:true,title:"70"});rsiSeries.createPriceLine({price:30,color:"#21c58e",lineStyle:2,lineWidth:1,axisLabelVisible:true,title:"30"});var resize=function(){try{chart.applyOptions({width:$("chart").clientWidth});rsiChart.applyOptions({width:$("rsiChart").clientWidth})}catch(e){}};if(window.ResizeObserver){var ro=new ResizeObserver(resize);ro.observe($("chart"));ro.observe($("rsiChart"))}else window.addEventListener("resize",resize);resize();return true};
+var loadChartLibrary=function(){return new Promise(function(resolve){if(window.LightweightCharts){resolve(true);return}var urls=["https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js","https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"],i=0;var tryNext=function(){if(window.LightweightCharts){resolve(true);return}if(i>=urls.length){resolve(false);return}var s=document.createElement("script");s.src=urls[i++];s.onload=function(){resolve(!!window.LightweightCharts)};s.onerror=tryNext;document.head.appendChild(s)};tryNext()})};
+$("download").onclick=download;$("copy").onclick=copy;$("reconnect").onclick=function(){connect(true)};document.querySelectorAll("[data-tf]").forEach(function(b){b.addEventListener("click",function(){setTimeframe(b.dataset.tf)})});
+setInterval(function(){$("clock").textContent="ساعت تهران: "+pDate(Date.now(),false)},1000);$("clock").textContent="ساعت تهران: "+pDate(Date.now(),false);
+(async function start(){var ok=await loadChartLibrary();if(ok){initCharts();await Promise.all([loadHistory(5,false),loadHistory(15,false),loadHistory(60,false)]);drawChart()}else{$("chartNote").textContent="کتابخانه نمودار از دو منبع بارگذاری نشد؛ سایر داده‌ها همچنان قابل دریافت‌اند."}
+loadInitialBook();loadInitialStats();loadInitialTrades();connect(false)})();
+})();
+</script>
+</body>
+</html>
