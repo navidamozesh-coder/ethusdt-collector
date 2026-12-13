@@ -122,7 +122,7 @@ var CHANNELS=["public:orderbook-ETHUSDT","public:trades-ETHUSDT","public:candle-
 var $=function(id){return document.getElementById(id)};
 var tf=15,ws=null,socketGeneration=0,retryMs=1000,retryTimer=null,requestId=1,chart=null,candleSeries=null,ema20Series=null,ema50Series=null,rsiChart=null,rsiSeries=null;
 var pendingCommands=new Map(),historyRequest=0,lastWsStatsAt=0,lastWsBookAt=0,lastWsTradeAt=0;
-var data={exchange:"Nobitex",symbol:"ETHUSDT",timezone:"Asia/Tehran",connected:false,connectionState:"connecting",receivedAt:null,feeds:{},orderbook:null,marketStats:null,candles:{},history:{},trades:[],subscriptionState:{}};
+var data={exchange:"Nobitex",symbol:"ETHUSDT",timezone:"Asia/Tehran",connected:false,connectionState:"connecting",receivedAt:null,feeds:{},orderbook:null,marketStats:null,candles:{},history:{},historyMeta:{},historyDiagnostics:{},trades:[],subscriptionState:{}};
 var num=function(v){var n=Number(v);return Number.isFinite(n)?n:null};
 var fmt=function(v,digits){var n=num(v);return n===null?"—":n.toLocaleString("en-US",{maximumFractionDigits:digits==null?8:digits})};
 var pDate=function(ts,includeDate){var n=num(ts);if(n===null)return "—";if(n>1e12)n=n/1000;var opts=includeDate?{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}:{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false};return new Intl.DateTimeFormat("fa-IR",opts).format(new Date(n*1000))};
@@ -158,8 +158,46 @@ $("macd").textContent=mv===null||ms===null?"—":fmt(mv-ms,4);$("macd").classNam
 $("chartNote").textContent=fmt(bars.length,0)+" کندل بارگذاری‌شده · آخرین کندل: "+pDate(bars[last].time,true)+" · EMA20 و EMA50 روی نمودار";
 if(fit){chart.timeScale().fitContent();if(rsiChart)rsiChart.timeScale().fitContent()}};
 var updateChartLast=function(){if(!chart||!candleSeries)return;var bars=getCandles(tf);if(!bars.length)return;var last=bars[bars.length-1];candleSeries.update({time:last.time,open:last.open,high:last.high,low:last.low,close:last.close});var closes=bars.map(function(x){return x.close}),e20=ema(closes,20),e50=ema(closes,50),r=rsi(closes,14),m=macd(closes),i=bars.length-1;if(e20[i]!==null)ema20Series.update({time:last.time,value:e20[i]});if(e50[i]!==null)ema50Series.update({time:last.time,value:e50[i]});if(rsiSeries&&r[i]!==null)rsiSeries.update({time:last.time,value:r[i]});var rv=r[i],mv=m.line[i],ms=m.signal[i];$("rsi").textContent=rv===null?"—":fmt(rv,2);$("rsi").className="value "+(rv>=70?"red":rv<=30?"green":"");$("rsiState").textContent=rv===null?"داده کافی نیست":rv>=70?"ناحیه اشباع خرید":rv<=30?"ناحیه اشباع فروش":"محدوده میانی";$("ema20").textContent=e20[i]===null?"—":fmt(e20[i],2);$("ema50").textContent=e50[i]===null?"—":fmt(e50[i],2);$("macd").textContent=mv===null||ms===null?"—":fmt(mv-ms,4);$("macd").className="value "+(mv>=ms?"green":"red");$("macdState").textContent=mv===null?"داده کافی نیست":mv>=ms?"MACD بالای سیگنال":"MACD زیر سیگنال"};
-var loadHistory=async function(n,draw){var id=++historyRequest;setFeed("history","در حال دریافت "+n+"m");try{var to=Math.floor(Date.now()/1000),from=to-(240*Number(n)*60);var url=API+"/market/udf/history?symbol=ETHUSDT&resolution="+n+"&from="+from+"&to="+to;var response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);var raw=await response.json();if(raw.s==="no_data"){data.history[String(n)]=[];throw new Error("no_data")}if(raw.s!=="ok")throw new Error(raw.errmsg||"پاسخ نامعتبر تاریخچه");var bars=fromHistory(raw);if(!bars.length)throw new Error("داده کندل معتبر نیست");var latestWs=data.candles[String(n)];if(latestWs){var index=bars.findIndex(function(x){return x.time===latestWs.time});if(index>=0)bars[index]=latestWs;else if(latestWs.time>bars[bars.length-1].time)bars.push(latestWs)}bars.sort(function(a,b){return a.time-b.time});data.history[String(n)]=bars.slice(-500);data.historyMeta=data.historyMeta||{};data.historyMeta[String(n)]={receivedAt:new Date().toISOString(),count:data.history[String(n)].length,source:"Nobitex UDF REST",resolution:Number(n)};setFeed("history","۵/۱۵/۶۰ دقیقه · "+(data.historyMeta["5"]?"آماده":"در حال تکمیل"));if(draw&&Number(n)===tf)drawChart(true);return true}catch(e){$("chartNote").textContent="بارگذاری تاریخچه "+n+" دقیقه‌ای ناموفق بود: "+e.message;setFeed("history","خطا در "+n+"m");return false}};
-var loadInitialBook=async function(){try{var r=await fetch(API+"/v3/orderbook/ETHUSDT",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();if(d.status!=="ok")throw new Error("REST orderbook status");var incoming=normalizeBook(d,"REST initial snapshot");if(!incoming)throw new Error("ساختار orderbook نامعتبر");if(!data.orderbook||!data.orderbook.lastUpdate||incoming.lastUpdate>=data.orderbook.lastUpdate){data.orderbook=incoming;renderBook(incoming);if(incoming.lastTradePrice)setPrice(incoming.lastTradePrice,incoming.lastUpdate)}markFeed("book")}catch(e){setFeed("book","خطا: "+e.message)}};
+var loadHistory=async function(n,draw){
+var resolution=String(n),started=Date.now(),diagnostic={resolution:Number(n),status:"loading",startedAt:new Date().toISOString(),attempts:[]};
+data.historyDiagnostics[resolution]=diagnostic;setFeed("history","در حال دریافت "+n+"m");
+var to=Math.floor(Date.now()/1000),queries=[
+API+"/market/udf/history?symbol=ETHUSDT&resolution="+resolution+"&countback=240&to="+to,
+API+"/market/udf/history?symbol=ETHUSDT&resolution="+resolution+"&from="+(to-240*Number(n)*60)+"&to="+to
+];
+try{
+var bars=[],lastError="نامشخص";
+for(var q=0;q<queries.length;q++){
+try{
+var controller=window.AbortController?new AbortController():null;
+var timeout=controller?setTimeout(function(){controller.abort()},12000):null;
+var response=await fetch(queries[q],{cache:"no-store",signal:controller?controller.signal:undefined});
+if(timeout)clearTimeout(timeout);
+if(!response.ok)throw new Error("HTTP "+response.status);
+var candidate=await response.json();
+diagnostic.attempts.push({method:q===0?"countback=240":"from/to",httpStatus:response.status,apiStatus:candidate.s||null,count:Array.isArray(candidate.t)?candidate.t.length:0});
+if(candidate.s!=="ok")throw new Error(candidate.errmsg||candidate.s||"پاسخ نامعتبر API");
+var parsed=fromHistory(candidate);
+if(!parsed.length)throw new Error("پاسخ ok بود اما کندل معتبری نداشت");
+bars=parsed;break;
+}catch(err){lastError=String(err&&err.message||err);diagnostic.attempts.push({method:q===0?"countback=240":"from/to",error:lastError});}
+}
+if(!bars.length)throw new Error(lastError);
+var latestWs=data.candles[resolution];
+if(latestWs){var index=bars.findIndex(function(x){return x.time===latestWs.time});if(index>=0)bars[index]=latestWs;else if(latestWs.time>bars[bars.length-1].time)bars.push(latestWs)}
+bars.sort(function(a,b){return a.time-b.time});
+data.history[resolution]=bars.slice(-500);
+data.historyMeta[resolution]={receivedAt:new Date().toISOString(),count:data.history[resolution].length,source:"Nobitex UDF REST",resolution:Number(n),firstCandleTime:data.history[resolution][0].time,lastCandleTime:data.history[resolution][data.history[resolution].length-1].time};
+diagnostic.status="ok";diagnostic.finishedAt=new Date().toISOString();diagnostic.durationMs=Date.now()-started;diagnostic.count=data.history[resolution].length;diagnostic.source="Nobitex UDF REST";
+setFeed("history","تاریخچه "+n+"m: "+diagnostic.count+" کندل");
+if(draw&&Number(n)===tf)drawChart(true);
+return true;
+}catch(err){
+diagnostic.status="error";diagnostic.error=String(err&&err.message||err);diagnostic.finishedAt=new Date().toISOString();diagnostic.durationMs=Date.now()-started;
+$("chartNote").textContent="بارگذاری تاریخچه "+n+" دقیقه‌ای ناموفق بود: "+diagnostic.error;
+setFeed("history","خطا در "+n+"m · "+diagnostic.error);
+return false;
+}};var loadInitialBook=async function(){try{var r=await fetch(API+"/v3/orderbook/ETHUSDT",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();if(d.status!=="ok")throw new Error("REST orderbook status");var incoming=normalizeBook(d,"REST initial snapshot");if(!incoming)throw new Error("ساختار orderbook نامعتبر");if(!data.orderbook||!data.orderbook.lastUpdate||incoming.lastUpdate>=data.orderbook.lastUpdate){data.orderbook=incoming;renderBook(incoming);if(incoming.lastTradePrice)setPrice(incoming.lastTradePrice,incoming.lastUpdate)}markFeed("book")}catch(e){setFeed("book","خطا: "+e.message)}};
 var loadInitialStats=async function(){try{var r=await fetch(API+"/market/stats?srcCurrency=eth&dstCurrency=usdt",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();var stats=d.stats||{};var stat=stats["eth-usdt"]||stats["ETHUSDT"]||stats[Object.keys(stats)[0]];if(stat){renderStats(stat,lastWsStatsAt===0&&lastWsTradeAt===0&&lastWsBookAt===0);markFeed("stats") }}catch(e){setFeed("stats","خطا: "+e.message)}};
 var loadInitialTrades=async function(){try{var r=await fetch(API+"/v2/trades/ETHUSDT",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var d=await r.json();if(d.status==="ok"&&Array.isArray(d.trades))addTrades(d.trades,"rest");markFeed("trades")}catch(e){setFeed("trades","منتظر WebSocket")}};
 var send=function(payload,socket){var active=socket||ws;if(active&&active.readyState===WebSocket.OPEN)active.send(typeof payload==="string"?payload:JSON.stringify(payload))};
@@ -192,7 +230,7 @@ var initCharts=function(){if(!window.LightweightCharts)return false;var common={
 var loadChartLibrary=function(){return new Promise(function(resolve){if(window.LightweightCharts){resolve(true);return}var urls=["https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js","https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"],i=0;var tryNext=function(){if(window.LightweightCharts){resolve(true);return}if(i>=urls.length){resolve(false);return}var s=document.createElement("script");s.src=urls[i++];s.onload=function(){resolve(!!window.LightweightCharts)};s.onerror=tryNext;document.head.appendChild(s)};tryNext()})};
 $("download").onclick=download;$("copy").onclick=copy;$("reconnect").onclick=function(){connect(true)};document.querySelectorAll("[data-tf]").forEach(function(b){b.addEventListener("click",function(){setTimeframe(b.dataset.tf)})});
 setInterval(function(){$("clock").textContent="ساعت تهران: "+pDate(Date.now(),false)},1000);$("clock").textContent="ساعت تهران: "+pDate(Date.now(),false);
-(async function start(){loadInitialBook();loadInitialStats();loadInitialTrades();connect(false);var ok=await loadChartLibrary();if(ok){initCharts();await Promise.all([loadHistory(5,false),loadHistory(15,false),loadHistory(60,false)]);drawChart(true)}else{$("chartNote").textContent="کتابخانه نمودار از دو منبع بارگذاری نشد؛ سایر داده‌ها همچنان قابل دریافت‌اند."}})();
+(async function start(){loadInitialBook();loadInitialStats();loadInitialTrades();connect(false);var ok=await loadChartLibrary();if(ok){initCharts();var results=await Promise.all([loadHistory(5,false),loadHistory(15,false),loadHistory(60,false)]);drawChart(true);if(results.some(Boolean))$("chartNote").textContent="تاریخچه دریافت شد: "+[5,15,60].map(function(n){return n+"m="+(data.history[n]||[]).length}).join(" · ")+" · آخرین کندل‌ها زنده به‌روزرسانی می‌شوند."}else{$("chartNote").textContent="کتابخانه نمودار از دو منبع بارگذاری نشد؛ سایر داده‌ها همچنان قابل دریافت‌اند."}})();
 })();
 </script>
 </body>
